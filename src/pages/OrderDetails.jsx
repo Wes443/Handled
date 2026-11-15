@@ -1,21 +1,23 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import styles from "../css/orderDetails.module.css";
 import { useAuth } from "../../firebase/AuthContext";
 import Header from "../components/Header";
 import Navbar from "../components/Navbar";
+import Button from "../components/Button";
 
 function OrderDetails () {
     const { state } = useLocation();
     const navigate = useNavigate();
     const { user, loading } = useAuth();
 
-    if(!state?.order) navigate("/home");
+    // opened without an order (e.g. page refreshed): go back home instead of crashing
+    if(!state?.order) return <Navigate to="/home" replace />;
 
     const date = state.order.time;
     const issue = state.order.issue;
     const priority = state.order.priority;
     const status = state.order.status;
-    const orderId = state.order.orderId;
+    const orderId = state.order.orderId || state.order.id;
     const entry = state.order.entry;
     const description = state.order.description;
     const images = state.order.images || [];
@@ -61,6 +63,8 @@ function OrderDetails () {
                         </div>
                     </>}
                 </div>
+
+                <Button text="message maintenance" color="var(--btn-1)" onChange={() => navigate(`/chat/${orderId}`)} />
             </div>
             <Navbar />
         </div>

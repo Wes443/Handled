@@ -11,7 +11,8 @@ import Report from "./pages/Report";
 import RecurringReport from "./pages/RecurringReport";
 import PendingOrders from "./pages/PendingOrders";
 import PastOrders from "./pages/PastOrders";
-import UpcomingOrders from "./pages/UpcomingOrders"
+import UpcomingOrders from "./pages/UpcomingOrders";
+import ChatThread from "./pages/ChatThread";
 
 import "./css/global.css";
 
@@ -27,6 +28,7 @@ function App() {
           <Route path="/home" element={<ProtectedRoute><Home/></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute><Orders/></ProtectedRoute>} />
           <Route path="/chat" element={<ProtectedRoute><Chat/></ProtectedRoute>} />
+          <Route path="/chat/:orderId" element={<ProtectedRoute><ChatThread/></ProtectedRoute>} />
           <Route path="/create-order" element={<ProtectedRoute><CreateOrder/></ProtectedRoute>} />
           <Route path="/order-details" element={<ProtectedRoute><OrderDetails/></ProtectedRoute>} />
           <Route path="/report-issue" element={<ProtectedRoute><Report/></ProtectedRoute>} />

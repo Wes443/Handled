@@ -1,28 +1,34 @@
-import { useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import styles from "../css/navbar.module.css";
 import { Calendar, Message, Home } from "../icons";
 
-function Navbar(){
-    const navigate = useNavigate();
+// Bottom tabs. The tab you're on is highlighted. Pages you open from a tab
+// (like a work order's details) keep that tab highlighted via `section`.
+const TABS = [
+    { to: "/home", label: "Home", Icon: Home, section: "home" },
+    { to: "/orders", label: "Work Orders", Icon: Calendar, section: "orders" },
+    { to: "/chat", label: "Chat", Icon: Message, section: "chat" },
+];
 
-    return(
-        <div className={styles["navWrap"]}>
+function Navbar({ section }) {
+    return (
+        <nav className={styles["navWrap"]} aria-label="Main">
             <div className={styles["bar"]}>
-                <div className={styles["icon"]} onClick={() => navigate("/home")}>
-                    <Home style={{width: "32", height: "32", color: "var(--default-text)"}}/>
-                    <p>Home</p>
-                </div>
-                <div className={styles["icon"]} onClick={() => navigate("/orders")}>
-                    <Calendar style={{width: "32", height: "32", color: "var(--default-text)"}}/>
-                    <p>My Orders</p>
-                </div>
-                <div className={styles["icon"]} onClick={() => navigate("/chat")}>
-                    <Message style={{width: "32", height: "32", color: "var(--default-text)"}}/>
-                    <p>Chat</p>
-                </div>
+                {TABS.map(({ to, label, Icon, section: s }) => (
+                    <NavLink
+                        key={to}
+                        to={to}
+                        className={({ isActive }) =>
+                            `${styles["tab"]} ${(section ? section === s : isActive) ? styles["active"] : ""}`
+                        }
+                    >
+                        <Icon />
+                        <span>{label}</span>
+                    </NavLink>
+                ))}
             </div>
-        </div>
-    ) 
+        </nav>
+    );
 }
 
 export default Navbar;

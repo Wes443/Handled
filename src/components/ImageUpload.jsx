@@ -67,10 +67,10 @@ export default function ImageUpload({ images, onChange }) {
         setError("");
     };
 
-    let buttonText = "upload image";
-    if (processing) buttonText = "processing...";
-    else if (isFull) buttonText = `photo limit reached (${MAX_IMAGES}/${MAX_IMAGES})`;
-    else if (images.length > 0) buttonText = `add another image (${images.length}/${MAX_IMAGES})`;
+    let buttonText = "Add Photos";
+    if (processing) buttonText = "Processing…";
+    else if (isFull) buttonText = `Photo Limit Reached (${MAX_IMAGES}/${MAX_IMAGES})`;
+    else if (images.length > 0) buttonText = `Add Another Photo (${images.length}/${MAX_IMAGES})`;
 
     return (
         <div className={styles["wrapper"]}>
@@ -101,7 +101,14 @@ export default function ImageUpload({ images, onChange }) {
                 </div>
             )}
 
-            <Button text={buttonText} color="var(--brand-dark)" onChange={openPicker} icon="upload" />
+            <Button
+                text={buttonText}
+                variant="secondary"
+                onClick={openPicker}
+                icon="upload"
+                loading={processing}
+                disabled={isFull}
+            />
 
             {error && <p className={styles["error"]}>{error}</p>}
         </div>

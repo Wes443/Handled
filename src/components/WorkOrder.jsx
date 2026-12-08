@@ -1,32 +1,64 @@
 import { useNavigate } from "react-router-dom";
 import styles from "../css/order.module.css";
+import ui from "../css/ui.module.css";
+import { Icon, OrderIcon } from "../icons";
+import { formatDateTime, orderTitle, priorityLabel, typeOf, TYPES } from "../lib/workOrders";
 
-export default function WorkOrder({order}){
-    const date = order?.time.toDate();
-    const issue = order?.issue;
-    const priority = order?.priority;
+export function StatusPill({ status }) {
+    const labels = { pending: "Pending", upcoming: "Scheduled", past: "Completed", cancelled: "Cancelled" };
+    const s = labels[status] ? status : "pending";
+    return <span className={`${ui["pill"]} ${ui["pill-dot"]} ${ui[`status-${s}`]}`}>{labels[s]}</span>;
+}
+
+export function PriorityPill({ priority }) {
+    if (!priority) return null;
+    return (
+        <span className={`${ui["pill"]} ${ui[`priority-${priority}`] || ""}`}>
+            {priorityLabel(priority)} priority
+        </span>
+    );
+}
+
+// One work order in a list: what it is, a bit of the description so
+// similar orders can be told apart, when, status and priority.
+export default function WorkOrder({ order, highlight }) {
     const navigate = useNavigate();
+    const id = order.orderId || order.id;
+    const type = typeOf(order);
+    const description = order.description?.trim();
 
-    const day = date.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-    });
-
-    const time = date.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-    });
+    const when =
+        type === "repair"
+            ? `${order.status === "upcoming" ? "Visit" : "Preferred"}: ${formatDateTime(order.time)}`
+            : `Sent ${formatDateTime(order.createdAt ?? order.time, { time: false })}`;
 
     return (
-        <div className={styles["order"]} onClick={() => navigate("/order-details", {state: { order: {...order, time: order.time.toDate()}, from: "any" }})}>
-            <div style={{display: "flex", flexDirection: "column"}}>
-                <p>{day} | {time}</p>
-                <p>issue: {issue}</p>
-            </div>
-            <div className={styles["pill"]} style={{backgroundColor: priority == "medium" || priority == "low" ? "var(--pill)" : "var(--btn-2)"}}>
-                <p>{priority}</p>
-            </div>
-        </div>
+        <button
+            type="button"
+            className={`${styles["order"]} ${highlight ? styles["highlight"] : ""}`}
+            onClick={() => navigate(`/orders/${id}`)}
+        >
+            <span className={`${styles["icon"]} ${styles[`icon-${type}`] || ""}`}>
+                <OrderIcon order={order} size={22} />
+            </span>
+
+            <span className={styles["body"]}>
+                <span className={styles["title"]}>{orderTitle(order)}</span>
+                {description && <span className={styles["desc"]}>{description}</span>}
+                <span className={styles["meta"]}>
+                    <StatusPill status={order.status} />
+                    {type === "repair" ? (
+                        <PriorityPill priority={order.priority} />
+                    ) : (
+                        <span className={`${ui["pill"]} ${ui["type-pill"]}`}>{TYPES[type].short}</span>
+                    )}
+                </span>
+                <span className={styles["meta"]} style={{ marginTop: 2 }}>
+                    <Icon.Clock size={14} /> {when}
+                </span>
+            </span>
+
+            <Icon.Chevron className={styles["chev"]} size={20} />
+        </button>
     );
 }

@@ -1,172 +1,157 @@
-import { useState } from "react";
-import styles from "../css/createOrder.module.css";
-import Header from "../components/Header";
-import Navbar from "../components/Navbar";
-import Button from "../components/Button";
-import ImageUpload from "../components/ImageUpload";
-import { useAuth } from "../../firebase/AuthContext";
-import { Dropdown, DateTimeField } from "../components/Dropdown";
-import { createWorkOrder } from "../../firebase/firestore";
 import { Timestamp } from "firebase/firestore";
-import { useNavigate } from "react-router-dom";
+import OrderForm from "../components/OrderForm";
+import { Callout } from "../components/Page";
+import ImageUpload from "../components/ImageUpload";
+import { Field, TextArea, TextInput, ChoiceList, CategoryPicker, DateTimeField } from "../components/Fields";
+import {
+    CATEGORIES,
+    PRIORITIES,
+    ENTRY_OPTIONS,
+    HELP,
+    TYPES,
+    categoryLabel,
+    entryLabel,
+    priorityLabel,
+    formatDateTime,
+    toLocalInput,
+    checkVisitTime,
+} from "../lib/workOrders";
 
-function CreateOrder(){
-    const { user, loading } = useAuth();
-    const [ priority, setPriority] = useState("");
-    const [ reason, setReason ] = useState("");
-    const [ dateTime, setDateTime ] = useState("");
-    const [ entry, setEntry ] = useState("");
-    const [ description, setDescription ] = useState("");
-    const [ images, setImages ] = useState([]);
-    const [ review, setReview ] = useState(false);
-    const [ error, setError] = useState("");
-    const navigate = useNavigate();
+const EMPTY = { category: "", otherText: "", priority: "", entry: "", visitTime: "", description: "", images: [] };
 
-    const priorities = [
-        { value: "low", label: "Low" },
-        { value: "medium", label: "Medium" },
-        { value: "high", label: "High" },
-    ];
+function fromExisting(order) {
+    const known = CATEGORIES.some((c) => c.value === (order.category || order.issue));
+    const category = order.category || (known ? order.issue : "Other");
+    return {
+        category,
+        otherText: category === "Other" ? order.issue || "" : "",
+        priority: order.priority || "",
+        entry: order.entry || "",
+        visitTime: toLocalInput(order.time),
+        description: order.description || "",
+        images: order.images || [],
+    };
+}
 
-    const reasons = [
-        { value: "Lighting", label: "Lighting" },
-        { value: "Plumbing", label: "Plumbing" },
-        { value: "HVAC", label: "HVAC" },
-        { value: "Electrical", label: "Electrical" },
-        { value: "Appliance", label: "Appliance" },
-        { value: "Pest control", label: "Pest" },
-        { value: "Lock & Keys", label: "Lock & Keys" },
-        { value: "Doors & Windows", label: "Doors & Windows" },
-    ];
+function validate(v) {
+    const e = {};
+    if (!v.category) e.category = "Choose what needs fixing.";
+    else if (v.category === "Other" && !v.otherText.trim()) e.otherText = "Tell us what kind of problem it is.";
+    if (!v.priority) e.priority = "Choose how urgent this is.";
+    if (!v.entry) e.entry = "Choose when maintenance may enter your room.";
+    const timeError = checkVisitTime(v.visitTime);
+    if (timeError) e.visitTime = timeError;
+    if (v.description.trim().length < 5) e.description = "Describe the problem so maintenance knows what to bring.";
+    return e;
+}
 
-    const entries = [
-        { value: "Anytime", label: "Anytime" },
-        { value: "Home", label: "Only when I'm home" },
-        { value: "Call", label: "Call before entering" },
-    ];
-
-    function checkFields() {
-        if ([priority, reason, dateTime, entry].every((field) => field !== "")){
-            setError("");
-            setReview(true)
-        }else{
-            setError("Missing required fields!")
-        }
-    }
-
-    function formatDateTime(value) {
-        if (!value) return "";
-        const d = new Date(value);
-
-        const datePart = d.toLocaleDateString("en-US", {
-            weekday: "short",
-            month: "short",
-            day: "numeric",
-        });
-
-        const timePart = d.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-        });
-
-        return `${datePart} | ${timePart}`;
-    }
-
-    const submitOrder = async() => {
-        try{
-            await createWorkOrder({
-                description: description,
-                entry: entry,
-                issue: reason,
-                priority: priority,
-                status: "pending",
-                userId: user.uid,
-                time: Timestamp.fromDate(new Date(dateTime)),
-                images: images,
-            })
-
-            navigate("/home", {replace: true});
-
-        }catch(error){
-            console.log(error);
-            setError("An error occured");
-        }
-    }
-
-    if (loading) return <p>Loading...</p>;
-
+export function RepairForm({ existing }) {
     return (
-        <div className={styles["page"]}>
-            <Header user={user} />
+        <OrderForm
+            kind="repair"
+            title={TYPES.repair.title}
+            subtitle="Something in your room is broken or needs fixing."
+            initial={existing ? fromExisting(existing) : EMPTY}
+            existing={existing}
+            validate={validate}
+            intro={
+                <Callout tone="warning">
+                    <strong>Emergency?</strong> Fire, flooding, a gas smell or anyone in danger — call{" "}
+                    <a href={`tel:${HELP.emergency.phone}`}>{HELP.emergency.phone}</a> now. Don't wait for a work order.
+                </Callout>
+            }
+            renderFields={({ values, set, errors }) => (
+                <>
+                    <Field id="category" label="What needs fixing?" required error={errors.category}>
+                        <CategoryPicker
+                            id="category"
+                            options={CATEGORIES}
+                            value={values.category}
+                            onChange={(v) => set("category", v)}
+                            error={errors.category}
+                        />
+                    </Field>
 
-            {!review && <div className={styles["content"]}>
-                <Dropdown
-                    options={priorities}
-                    value={priority}
-                    onChange={setPriority}
-                    placeholder="Select a priority"
-                />
+                    {values.category === "Other" && (
+                        <Field id="otherText" label="What kind of problem is it?" required error={errors.otherText}>
+                            <TextInput
+                                id="otherText"
+                                value={values.otherText}
+                                onChange={(v) => set("otherText", v)}
+                                placeholder="e.g. Ceiling stain, broken shelf"
+                                maxLength={60}
+                                error={errors.otherText}
+                            />
+                        </Field>
+                    )}
 
-                <Dropdown
-                    options={reasons}
-                    value={reason}
-                    onChange={setReason}
-                    placeholder="Select a reason"
-                />
+                    <Field id="description" label="Describe the problem" required error={errors.description}
+                        hint="Where is it, what happens, and since when?">
+                        <TextArea
+                            id="description"
+                            value={values.description}
+                            onChange={(v) => set("description", v)}
+                            placeholder="e.g. The bathroom sink drains very slowly and smells."
+                            error={errors.description}
+                        />
+                    </Field>
 
-                <Dropdown
-                    options={entries}
-                    value={entry}
-                    onChange={setEntry}
-                    placeholder="Select an entry type"
-                />
+                    <Field id="priority" label="How urgent is it?" required error={errors.priority}>
+                        <ChoiceList
+                            id="priority"
+                            options={PRIORITIES}
+                            value={values.priority}
+                            onChange={(v) => set("priority", v)}
+                            error={errors.priority}
+                        />
+                    </Field>
 
-                <DateTimeField value={dateTime} onChange={setDateTime} />
+                    <Field id="entry" label="Permission to enter" required error={errors.entry}
+                        hint="Can maintenance come into your room if you're not there?">
+                        <ChoiceList
+                            id="entry"
+                            options={ENTRY_OPTIONS}
+                            value={values.entry}
+                            onChange={(v) => set("entry", v)}
+                            error={errors.entry}
+                        />
+                    </Field>
 
-                <textarea
-                    className={styles["textbox"]}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe the issue..."
-                />
-                <ImageUpload images={images} onChange={setImages} />
-                <Button text="review" color="var(--btn-1)" onChange={() => checkFields()} />
+                    <Field id="visitTime" label="Preferred visit time" required error={errors.visitTime}
+                        hint="Visits happen 8 AM – 6 PM. Maintenance will confirm the actual time.">
+                        <DateTimeField
+                            id="visitTime"
+                            value={values.visitTime}
+                            onChange={(v) => set("visitTime", v)}
+                            error={errors.visitTime}
+                        />
+                    </Field>
 
-                {error && <p style={{color: "var(--btn-2)", alignSelf: "center"}}>{error}</p>}
-
-            </div>}
-
-            {review && <div className={styles["content"]}>
-                  <p style={{color: "var(--default-text)", fontSize: "24px", paddingLeft: "10px"}}>Review your order</p>
-                  <div className={styles["review-box"]}>
-                    <p><span style={{color: "var(--hover-text)"}}>Priority: </span>{priority}</p>
-                    <p><span style={{color: "var(--hover-text)"}}>Reason: </span> {reason}</p>
-                    <p><span style={{color: "var(--hover-text)"}}>Day & Time: </span> {formatDateTime(dateTime)}</p>
-                    <p><span style={{color: "var(--hover-text)"}}>Entry: </span>{entry}</p>
-                    <p style={{color: "var(--hover-text)"}}>Notes</p>
-                    <p>{description}</p>
-                    {images.length > 0 && <>
-                        <p style={{color: "var(--hover-text)"}}>Photos</p>
-                        <div style={{display: "flex", flexWrap: "wrap", gap: "8px"}}>
-                            {images.map((src, i) => (
-                                <img
-                                    key={i}
-                                    src={src}
-                                    alt={`Attached photo ${i + 1}`}
-                                    style={{width: "80px", height: "80px", objectFit: "cover", borderRadius: "8px"}}
-                                />
-                            ))}
-                        </div>
-                    </>}
-                  </div>
-
-                  <Button text="submit" color="var(--btn-1)" onChange={submitOrder} />
-                  <Button text="edit order" color="var(--brand-dark)" onChange={() => setReview(false)} />
-                  {error && <p style={{color: "var(--btn-2)", alignSelf: "center"}}>{error}</p>}
-            </div>}
-            <Navbar />
-        </div>
+                    <Field id="images" label="Photos" optional hint="A photo helps maintenance see the problem. Up to 3.">
+                        <ImageUpload images={values.images} onChange={(v) => set("images", v)} />
+                    </Field>
+                </>
+            )}
+            reviewRows={(v) => [
+                ["Problem", v.category === "Other" ? `Other: ${v.otherText}` : categoryLabel(v.category)],
+                ["Description", v.description.trim()],
+                ["Priority", priorityLabel(v.priority)],
+                ["Permission to enter", entryLabel(v.entry)],
+                ["Preferred visit", formatDateTime(v.visitTime)],
+            ]}
+            toRecord={(v) => ({
+                category: v.category,
+                issue: v.category === "Other" ? v.otherText.trim() : v.category,
+                priority: v.priority,
+                entry: v.entry,
+                time: Timestamp.fromDate(new Date(v.visitTime)),
+                description: v.description.trim(),
+                images: v.images,
+            })}
+        />
     );
 }
 
-export default CreateOrder;
+export default function CreateOrder() {
+    return <RepairForm />;
+}

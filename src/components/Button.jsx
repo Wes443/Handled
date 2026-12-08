@@ -1,29 +1,43 @@
 import styles from "../css/button.module.css";
-import { GoogleLogo, Plus, Danger, Upload, Recurring } from "../icons";
+import { GoogleLogo, Icon } from "../icons";
 
-export default function Button({ text, color, onChange, icon }) {
+const ICONS = {
+    google: <GoogleLogo style={{ width: 22, height: 22 }} />,
+    plus: <span style={{ fontSize: 22, lineHeight: 1, marginTop: -2 }}>+</span>,
+    upload: <Icon.Camera />,
+    message: <Icon.Send />,
+    edit: <Icon.Edit />,
+    cancel: <Icon.X />,
+    calendar: <Icon.Calendar />,
+    check: <Icon.Check />,
+    phone: <Icon.Phone />,
+};
+
+// variant: "primary" (main action) | "secondary" | "danger" | "danger-solid" | "google"
+export default function Button({
+    text,
+    onChange,
+    onClick,
+    icon,
+    variant = "primary",
+    size,
+    disabled,
+    loading,
+    type = "button",
+    ...rest
+}) {
+    const className = [styles.button, styles[variant], size === "small" ? styles.small : ""].join(" ");
+
     return (
         <button
-            type="button"
-            style={{ background: color }}
-            className={styles.button}
-            onClick={onChange}
+            type={type}
+            className={className}
+            onClick={onClick ?? onChange}
+            disabled={disabled || loading}
+            aria-busy={loading || undefined}
+            {...rest}
         >
-            {icon === "google" && (
-                <GoogleLogo style={{ width: "24px", height: "24px", color: "#0B4A42" }} />
-            )}
-            {icon === "plus" && (
-                <Plus style={{ width: "24px", height: "24px", color: "var(--container)" }} />
-            )}
-            {icon === "danger" && (
-                <Danger style={{ width: "24px", height: "24px", color: "var(--container)", marginTop: "5px" }} />
-            )}
-            {icon === "upload" && (
-                <Upload style={{ width: "24px", height: "24px", color: "var(--container)" }} />
-            )}
-            {icon === "recurring" && (
-                <Recurring style={{ width: "24px", height: "24px", color: "var(--default-text)" }} />
-            )}
+            {loading ? <span className={styles.spinner} aria-hidden="true" /> : icon && ICONS[icon]}
             <span>{text}</span>
         </button>
     );

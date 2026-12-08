@@ -1,84 +1,113 @@
-.dropdown {
+/* native select styled to match the other fields */
+.select-wrap {
     position: relative;
-    display: inline-block;
-    min-width: 100px;
 }
 
-.dropdown-trigger {
-    width: 100%;
-    height: 50px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 12px;
-    border: none;
-    border-radius: 10px;
-    background-color: var(--accent);
-    font: inherit;
-    color: var(--default-text);
-}
-
-.dropdown-menu {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 0;
-    right: 0;
-    margin: 0;
-    padding: 4px 0;
-    list-style: none;
-    background-color: var(--accent);
-    color: var(--default-text);
-    border: none;
-    border-radius: 10px;
-    max-height: 240px;
-    overflow-y: auto;
-    z-index: 10;
-}
-
-.dropdown-option {
-    padding: 8px 12px;
+.select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 40px !important;
     cursor: pointer;
+    font-weight: 550;
 }
 
-.dropdown-option.selected {
-    font-weight: 800;
+.select-empty {
+    color: var(--muted-text) !important;
+    font-weight: 400;
 }
 
-.datetime-field {
-    position: relative;
-    display: inline-block;
-}
-
-.datetime-trigger {
-    box-sizing: border-box;
-    width: 100%;
-    height: 50px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 12px;
-    border: none;
-    border-radius: 10px;
-    background-color: var(--accent);
+.select option {
     color: var(--default-text);
-    font: inherit;
-    cursor: pointer;
+    background: var(--surface);
 }
 
-.datetime-input {
+.select-arrow {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%) rotate(90deg);
+    color: var(--hover-text);
+    pointer-events: none;
+}
+
+/* date + time */
+.datetime {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    color: var(--hover-text);
+}
+
+.datetime input {
+    flex: 1;
     min-width: 0;
-    display: block;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    z-index: 1;
-    cursor: pointer;
+    height: 48px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--default-text);
     font-size: 16px; /* stops iPhones from zooming in when tapped */
+    font-weight: 550;
     -webkit-appearance: none;
     appearance: none;
+}
+
+.datetime input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+:root[data-theme="dark"] .datetime input::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
+
+/* category tiles */
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.category-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 76px;
+    padding: 8px 4px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--hover-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.category-tile span {
+    color: var(--default-text);
+}
+
+.category-tile:hover {
+    border-color: var(--brand);
+}
+
+.category-tile.selected {
+    border-color: var(--brand);
+    background: var(--brand-light);
+    color: var(--brand-dark);
+}
+
+.category-tile.invalid {
+    border-color: var(--danger);
+}
+
+.category-tile:has(input:focus-visible) {
+    box-shadow: var(--focus);
 }
